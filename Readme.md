@@ -74,30 +74,28 @@ npm run dev
 
 | Method | Endpoint | Access |
 |---|---|---|
-| POST | `/auth/signup` | Public |
-| POST | `/auth/login` | Public |
+| POST | `/api/v1/auth/signup` | Public |
+| POST | `/api/v1/auth/login` | Public |
 
 ### Events
 
 | Method | Endpoint | Access |
 |---|---|---|
-| POST | `/events` | Organizer |
-| GET | `/events` | Public |
-| GET | `/events/:id` | Public |
-| PATCH | `/events/:id` | Event Owner |
-| DELETE | `/events/:id` | Event Owner |
+| POST | `/api/v1/events` | Organizer |
+| GET | `/api/v1/events` | Public |
+| GET | `/api/v1/events/:id` | Public |
+| PATCH | `/api/v1/events/:id` | Event Owner |
+| DELETE | `/api/v1/events/:id` | Event Owner |
 
 ### Bookings
 
 | Method | Endpoint | Access |
 |---|---|---|
-| POST | `/bookings` | Authenticated |
-| GET | `/bookings` | Authenticated |
-| PATCH | `/bookings/:id/cancel` | Booking Owner |
+| POST | `/api/v1/bookings` | Authenticated |
+| GET | `/api/v1/bookings` | Authenticated |
+| PATCH | `/api/v1/bookings/:id/cancel` | Booking Owner |
 
 **Authentication:** Protected routes require a JWT token in the `Authorization` header.
-
-
 
 
 
@@ -106,4 +104,3 @@ npm run dev
 **Yajuddin Raju**
 
 Full Stack Developer
-
