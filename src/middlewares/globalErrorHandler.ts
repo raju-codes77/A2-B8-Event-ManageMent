@@ -1,22 +1,28 @@
 import { Request, Response, NextFunction } from "express";
+
+type ErrorWithMeta = Error & {
+  statusCode?: number;
+  status?: number;
+  errors?: unknown[];
+  code?: string;
+};
+
 const globalErrorHandler = (
-  err: any,
+  err: ErrorWithMeta,
   req: Request,
   res: Response,
   next: NextFunction,
 ) => {
   let statusCode = err.statusCode || err.status || 500;
   let message = err.message || "Internal Server Error";
-  let errors = err.errors || [];
+  const errors = Array.isArray(err.errors) ? err.errors : [];
 
-
-  
-  if(err.code==="23505"){
-       statusCode=409;
-       message="email already exists";
+  if (err.code === "23505") {
+    statusCode = 409;
+    message = "Email already exists";
+  } else if (statusCode === 500 && err.code) {
+    message = "Internal Server Error";
   }
-
-//err details
 
   res.status(statusCode).json({
     success: false,

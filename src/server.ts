@@ -7,6 +7,9 @@ const PORT = config.port;
 
 const startServer=async ()=>{
        try {
+              if (!config.connection_string || !config.jwt_secret) {
+                     throw new Error("Missing required DATABASE_URL or JWT_SECRET environment variable");
+              }
               const time=await pool.query("SELECT NOW()");
               console.log("Database connected successfully on:",time.rows[0].now);
              await initDatabase();
@@ -14,7 +17,8 @@ const startServer=async ()=>{
        console.log(`Example app listening on port ${PORT}`)
 }) 
        } catch (error) {
-              console.error("Failed to connect server",error)
+              console.error("Failed to connect server",error);
+              process.exit(1);
        }
 
      

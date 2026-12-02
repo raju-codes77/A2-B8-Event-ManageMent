@@ -2,10 +2,20 @@
 import { RequestHandler } from "express";
 import { eventService } from "./event.service";
 
+const createHttpError = (statusCode: number, message: string) => {
+  const error = new Error(message) as Error & { statusCode: number };
+  error.statusCode = statusCode;
+  return error;
+};
+
 // Create Event
 const createEvent: RequestHandler = async (req, res, next) => {
   try {
-    const result = await eventService.createEvent(req.body);
+    if (!req.user) {
+      throw createHttpError(401, "Unauthorized");
+    }
+
+    const result = await eventService.createEvent(req.body, req.user.id);
 
     res.status(201).send({
       success: true,
@@ -20,9 +30,9 @@ const createEvent: RequestHandler = async (req, res, next) => {
 // Get All Events
 const getEvents: RequestHandler = async (req, res, next) => {
   try {
-    const result = await eventService.getEvents(
-      req.query.search as string
-    );
+    const search =
+      typeof req.query.search === "string" ? req.query.search : undefined;
+    const result = await eventService.getEvents(search);
 
     res.status(200).send({
       success: true,
@@ -37,9 +47,16 @@ const getEvents: RequestHandler = async (req, res, next) => {
 // Update Event
 const updateEvent: RequestHandler = async (req, res, next) => {
   try {
-    const id = Number(req.params.id);
+    if (!req.user) {
+      throw createHttpError(401, "Unauthorized");
+    }
 
-    const result = await eventService.updateEvent(id, req.body);
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw createHttpError(400, "Invalid event id");
+    }
+
+    const result = await eventService.updateEvent(id, req.body, req.user.id);
 
     res.status(200).send({
       success: true,
@@ -54,14 +71,21 @@ const updateEvent: RequestHandler = async (req, res, next) => {
 // Delete Event
 const deleteEvent: RequestHandler = async (req, res, next) => {
   try {
-    const id = Number(req.params.id);
+    if (!req.user) {
+      throw createHttpError(401, "Unauthorized");
+    }
 
-    const result = await eventService.deleteEvent(id);
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw createHttpError(400, "Invalid event id");
+    }
+
+    await eventService.deleteEvent(id, req.user.id);
 
     res.status(200).send({
       success: true,
       message: "Event deleted successfully",
-      data: result,
+      data: null,
     });
   } catch (error) {
     next(error);
@@ -72,6 +96,9 @@ const deleteEvent: RequestHandler = async (req, res, next) => {
 const getEventById: RequestHandler = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw createHttpError(400, "Invalid event id");
+    }
 
     const result = await eventService.getEventById(id);
 

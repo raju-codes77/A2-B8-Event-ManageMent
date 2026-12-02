@@ -1,7 +1,17 @@
 import { pool } from "../../config/db";
 import { IBooking } from "./booking.interface";
 
+const createHttpError = (statusCode: number, message: string) => {
+  const error = new Error(message) as Error & { statusCode: number };
+  error.statusCode = statusCode;
+  return error;
+};
+
 const createBooking = async (booking: IBooking, userId: number) => {
+  if (!booking || typeof booking !== "object") {
+    throw createHttpError(400, "Invalid event_id or tickets_booked");
+  }
+
   const { event_id, tickets_booked } = booking;
 
   if (
@@ -10,7 +20,7 @@ const createBooking = async (booking: IBooking, userId: number) => {
     !Number.isInteger(tickets_booked) ||
     tickets_booked <= 0
   ) {
-    throw new Error("Invalid event_id or tickets_booked");
+    throw createHttpError(400, "Invalid event_id or tickets_booked");
   }
 
   const client = await pool.connect();
@@ -23,13 +33,16 @@ const createBooking = async (booking: IBooking, userId: number) => {
       [event_id],
     );
     if (eventResult.rows.length === 0) {
-      throw new Error("Event not found");
+      throw createHttpError(404, "Event not found");
     }
     const event = eventResult.rows[0];
 
     //check organizer
     if (Number(event.organizer_id) === userId) {
-      throw new Error("Organizer cannot book tickets for their own event");
+      throw createHttpError(
+        403,
+        "Organizer cannot book tickets for their own event",
+      );
     }
 
     //check event date
@@ -37,23 +50,25 @@ const createBooking = async (booking: IBooking, userId: number) => {
     const currentDate = new Date();
 
     if (eventDate <= currentDate) {
-      throw new Error("Cannot book tickets for past events");
+      throw createHttpError(400, "Cannot book tickets for past events");
     }
 
     //check available seats
     if (event.available_seats < tickets_booked) {
-      throw new Error("Not enough available seats");
+      throw createHttpError(400, "Not enough available seats");
     }
 
     //total price
-    const total_price = tickets_booked * Number(event.price);
+    const total_price = Number(
+      (tickets_booked * Number(event.price)).toFixed(2),
+    );
 
     //update available seats
     const updatedSeats = event.available_seats - tickets_booked;
-    await client.query(`UPDATE events SET available_seats=$1 WHERE id=$2`, [
-      updatedSeats,
-      event_id,
-    ]);
+    await client.query(
+      `UPDATE events SET available_seats=$1, updated_at=CURRENT_TIMESTAMP WHERE id=$2`,
+      [updatedSeats, event_id],
+    );
 
     //create booking
     const result = await client.query(
@@ -94,17 +109,20 @@ const cancelBooking = async (bookingId: number, userId: number) => {
     );
 
     if (bookingResult.rows.length === 0) {
-      throw new Error("Booking not found");
+      throw createHttpError(404, "Booking not found");
     }
     const booking = bookingResult.rows[0];
 
-   if (Number(booking.attendee_id) !== userId) {
-       throw new Error("You are not authorized to cancel this booking");
-}
+    if (Number(booking.attendee_id) !== userId) {
+      throw createHttpError(
+        403,
+        "You are not authorized to cancel this booking",
+      );
+    }
 
     //status check
     if (booking.status === "cancelled") {
-      throw new Error("Booking is already cancelled");
+      throw createHttpError(409, "Booking is already cancelled");
     }
 
     //find event
@@ -113,7 +131,7 @@ const cancelBooking = async (bookingId: number, userId: number) => {
       [booking.event_id],
     );
     if (eventResult.rows.length === 0) {
-      throw new Error("Event not found");
+      throw createHttpError(404, "Event not found");
     }
     const event = eventResult.rows[0];
 
@@ -121,22 +139,23 @@ const cancelBooking = async (bookingId: number, userId: number) => {
     const eventDate = new Date(event.date);
     const currentDate = new Date();
     if (eventDate <= currentDate) {
-      throw new Error("Cannot cancel booking for a past event");
+      throw createHttpError(400, "Cannot cancel booking for a past event");
     }
 
     //update booking status
     const result = await client.query(
-       `UPDATE bookings SET status=$1, updated_at=CURRENT_TIMESTAMP WHERE id=$2 RETURNING *`,
-       ["cancelled", bookingId]
-);
+      `UPDATE bookings SET status=$1, updated_at=CURRENT_TIMESTAMP WHERE id=$2 RETURNING *`,
+      ["cancelled", bookingId],
+    );
 
     //update available seats
     const updatedSeats = event.available_seats + booking.tickets_booked;
-    await client.query(`UPDATE events SET available_seats=$1 WHERE id=$2`, [
-      updatedSeats,
-      event.id,
-    ]);
+    await client.query(
+      `UPDATE events SET available_seats=$1, updated_at=CURRENT_TIMESTAMP WHERE id=$2`,
+      [updatedSeats, event.id],
+    );
     await client.query("COMMIT");
+    return result.rows[0];
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

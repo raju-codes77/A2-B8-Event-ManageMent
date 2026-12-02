@@ -1,12 +1,21 @@
-import jwt,{ JwtPayload } from "jsonwebtoken";
+import jwt, { JwtPayload, SignOptions } from "jsonwebtoken";
 import config from "../config/env";
 
-const generateToken=(payload:JwtPayload)=>{
-       return jwt.sign(payload,config.jwt_secret as string ,{expiresIn:"1d",});
+const getJwtSecret = (): string => {
+  if (!config.jwt_secret) {
+    throw new Error("JWT_SECRET is not configured");
+  }
+  return config.jwt_secret;
 };
 
-const verifyToken=(token:string)=>{
-       return jwt.verify(token,config.jwt_secret as string);
+const generateToken = (payload: JwtPayload) => {
+  return jwt.sign(payload, getJwtSecret(), {
+    expiresIn: config.jwt_expires_in as NonNullable<SignOptions["expiresIn"]>,
+  });
+};
+
+const verifyToken = (token: string) => {
+  return jwt.verify(token, getJwtSecret());
 };
 
 export const jwtHelpers={generateToken,verifyToken};

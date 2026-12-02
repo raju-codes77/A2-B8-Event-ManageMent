@@ -9,6 +9,7 @@ const verifyToken: RequestHandler = (req, res, next) => {
     res.status(401).json({
       success: false,
       message: "Authorization header missing",
+      errors: [],
     });
     return;
   }
@@ -22,6 +23,7 @@ const verifyToken: RequestHandler = (req, res, next) => {
       res.status(401).json({
         success: false,
         message: "Invalid token",
+        errors: [],
       });
       return;
     }
@@ -32,6 +34,7 @@ const verifyToken: RequestHandler = (req, res, next) => {
       res.status(401).json({
         success: false,
         message: "Invalid token",
+        errors: [],
       });
       return;
     }
@@ -41,6 +44,7 @@ const verifyToken: RequestHandler = (req, res, next) => {
       res.status(401).json({
         success: false,
         message: "Invalid token",
+        errors: [],
       });
       return;
     }
@@ -54,6 +58,7 @@ const verifyToken: RequestHandler = (req, res, next) => {
     res.status(401).json({
       success: false,
       message: "Invalid token",
+      errors: [],
     });
   }
 };
@@ -64,6 +69,7 @@ const authorizedRoles = (...roles: string[]): RequestHandler => {
       res.status(403).json({
         success: false,
         message: "You are not authorized",
+        errors: [],
       });
       return;
     }
