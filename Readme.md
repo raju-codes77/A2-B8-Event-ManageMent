@@ -103,7 +103,7 @@ Authorization: Bearer YOUR_JWT_TOKEN
 
 ## 🎥 Interview Video
 
-[Add your Google Drive or YouTube video link here]
+
 
 ## 👨‍💻 Author
 
