@@ -25,7 +25,7 @@ A backend API for managing events, booking tickets, and handling user authentica
 - Book and cancel event tickets
 - Automatic seat availability and price calculation
 - Secure ownership validation
-- Centralized error handling
+- Global error handling
 
 ## ⚙️ Installation & Setup
 
@@ -97,11 +97,7 @@ npm run dev
 
 **Authentication:** Protected routes require a JWT token in the `Authorization` header.
 
-```http
-Authorization: Bearer YOUR_JWT_TOKEN
-```
 
-## 🎥 Interview Video
 
 
 
